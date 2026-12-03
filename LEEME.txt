@@ -1,0 +1,22 @@
+InstaSeek - barra de progreso para vídeos de Instagram
+======================================================
+
+QUÉ HACE
+- Barra de progreso en todos los vídeos (feed, reels, stories, posts).
+- Clic o arrastre en la barra para moverte por el vídeo.
+- Al pasar el ratón: la barra se ensancha, sale el tiempo actual / total
+  y un globo con el tiempo del punto donde tienes el cursor.
+- Teclas ← / → : saltar 5 segundos en el vídeo que tengas bajo el ratón.
+
+INSTALAR EN CHROME (o Edge)
+1. Abre chrome://extensions
+2. Activa "Modo de desarrollador" (arriba a la derecha).
+3. "Cargar descomprimida" y elige esta carpeta (la que tiene manifest.json).
+
+INSTALAR EN FIREFOX
+1. Abre about:debugging#/runtime/this-firefox
+2. "Cargar complemento temporal..." y elige el manifest.json de esta carpeta.
+   (En Firefox normal se quita al cerrar el navegador; para que sea permanente
+   habría que firmarla en addons.mozilla.org.)
+
+Después recarga instagram.com.
