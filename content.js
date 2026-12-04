@@ -15,8 +15,12 @@
     { name: 'Océano',    c: ['#00d4ff', '#0077ff', '#7b2ff7'] },
     { name: 'Lima',      c: ['#d4fc79', '#3ad29f', '#00a1ff'] },
     { name: 'Neón',      c: ['#00ffa3', '#00d4ff', '#ff00e5'] },
+    { name: 'Atardecer', c: ['#fbd786', '#f7797d', '#c471ed'] },
+    { name: 'Hielo',     c: ['#e0f7ff', '#7dd3fc', '#6366f1'] },
   ];
-  const DEFAULTS = { infinite: false, colors: PRESETS[0].c.slice() };
+  const SPEEDS = [0.5, 1, 1.25, 1.75, 2];
+  const DEFAULTS = { infinite: false, colors: PRESETS[0].c.slice(), speed: 1 };
+  const fmtSpeed = (v) => String(v).replace('.', ',') + 'x';
   const settings = { ...DEFAULTS, colors: DEFAULTS.colors.slice() };
   const storage = (globalThis.chrome && chrome.storage && chrome.storage.local) || null;
 
@@ -38,7 +42,7 @@
   const CSS = `
     :host { all: initial; --g1: #ffb347; --g2: #ff5e8a; --g3: #a35cff; }
     * { box-sizing: border-box; }
-    button { font: inherit; color: inherit; }
+    button { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; background-origin: border-box; }
 
     .item { position: fixed; left: 0; top: 0; width: 0; height: 0; display: none; pointer-events: none;
       font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
@@ -100,8 +104,8 @@
     .tip {
       position: absolute; bottom: calc(100% + 4px); left: 0; transform: translateX(-50%);
       padding: 5px 8px; border-radius: 8px;
-      background: linear-gradient(135deg, var(--g2), var(--g3));
-      color: #fff; font-size: 11px; white-space: nowrap;
+      background: var(--g1);
+      color: var(--g1t, #fff); font-size: 11px; white-space: nowrap;
       box-shadow: 0 4px 12px rgba(0,0,0,.35);
       opacity: 0; transition: opacity .12s; pointer-events: none;
     }
@@ -120,6 +124,33 @@
     .pp.paused .i-play { display: block; }
     .pp.paused .i-pause { display: none; }
     .item.small .pp { width: 24px; height: 24px; margin-left: -6px; }
+    .spd { position: relative; flex: none; }
+    .spdb {
+      height: 22px; min-width: 38px; padding: 0 7px; border-radius: 7px; cursor: pointer;
+      border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06);
+      font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+      transition: background .15s, border-color .15s;
+    }
+    .spdb:hover, .spd.open .spdb { background: rgba(255,255,255,.14); }
+    .spdb.fast { border-color: transparent; background: var(--g1); color: var(--g1t, #fff); }
+    .menu {
+      position: absolute; right: 0; bottom: calc(100% + 12px); min-width: 92px;
+      display: none; flex-direction: column; gap: 2px; padding: 6px;
+      border-radius: 12px; background: rgba(24, 20, 38, .92);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .spd.open .menu { display: flex; animation: pop .15s ease; }
+    .mlbl { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      opacity: .5; padding: 4px 8px 6px; }
+    .opt {
+      border: 0; border-radius: 8px; padding: 8px 10px; text-align: left; cursor: pointer;
+      background: transparent; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+    }
+    .opt:hover { background: rgba(255,255,255,.10); }
+    .opt.sel { background: var(--g1); color: var(--g1t, #fff); }
+    .item.small .spdb { min-width: 32px; padding: 0 5px; font-size: 10px; }
     .inf { flex: none; display: none; font-size: 15px; line-height: 1; opacity: .9;
       background: ${GRAD}; -webkit-background-clip: text; background-clip: text; color: transparent; }
     :host(.infinite) .inf { display: block; }
@@ -143,11 +174,11 @@
     .item.opts .ov { display: grid; animation: fade .15s ease; }
     @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
     .card {
-      width: min(300px, 100%); border-radius: 16px; padding: 14px;
+      width: min(320px, 100%); border-radius: 18px; padding: 20px;
       background: rgba(24, 20, 38, .78);
       border: 1px solid rgba(255,255,255,.12);
       box-shadow: 0 12px 40px rgba(0,0,0,.5);
-      display: flex; flex-direction: column; gap: 14px;
+      display: flex; flex-direction: column; gap: 22px;
       animation: pop .18s ease;
     }
     @keyframes pop { from { transform: translateY(8px) scale(.97); opacity: 0 } to { transform: none; opacity: 1 } }
@@ -158,11 +189,11 @@
       cursor: pointer; font-size: 14px; line-height: 1; }
     .x:hover { background: rgba(255,255,255,.16); }
 
-    .sec { display: flex; flex-direction: column; gap: 8px; }
+    .sec { display: flex; flex-direction: column; gap: 14px; }
     .lbl { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; }
 
     .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
-    .row .txt b { display: block; font-size: 13px; margin-bottom: 4px; }
+    .row .txt b { display: block; font-size: 13px; margin-bottom: 6px; }
     .row .txt small { font-size: 11px; font-weight: 500; opacity: .6; line-height: 1.3; }
     .sw { flex: none; position: relative; width: 38px; height: 22px; border-radius: 99px;
       background: rgba(255,255,255,.18); transition: background .2s; }
@@ -173,19 +204,26 @@
 
     .preview { height: 8px; border-radius: 99px; background: ${GRAD};
       box-shadow: 0 0 12px color-mix(in srgb, var(--g2) 50%, transparent); }
-    .pickers { display: flex; gap: 8px; }
-    .pick { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    .pickers { display: flex; gap: 10px; }
+    .pick { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px;
       font-size: 10px; font-weight: 600; opacity: .85; }
     .pick input { width: 100%; height: 30px; padding: 0; border: 1px solid rgba(255,255,255,.18);
       border-radius: 8px; background: none; cursor: pointer; }
     .pick input::-webkit-color-swatch-wrapper { padding: 2px; }
     .pick input::-webkit-color-swatch { border: 0; border-radius: 6px; }
     .pick input::-moz-color-swatch { border: 0; border-radius: 6px; }
-    .presets { display: flex; flex-wrap: wrap; gap: 7px; }
-    .pre { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0;
-      box-shadow: 0 1px 4px rgba(0,0,0,.4); transition: transform .12s; }
-    .pre:hover { transform: scale(1.12); }
-    .pre.sel { border-color: #fff; }
+    .presets { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+    .pre {
+      -webkit-appearance: none; appearance: none; display: block;
+      width: 26px; height: 26px; flex: none; margin: 0; padding: 0;
+      border: 0; outline: 0; border-radius: 50%; cursor: pointer;
+      background-origin: border-box; background-clip: border-box;
+      box-shadow: 0 2px 6px rgba(0,0,0,.45);
+      transition: transform .12s, box-shadow .12s;
+    }
+    .pre:hover { transform: scale(1.15); }
+    .pre.sel { box-shadow: 0 0 0 2px rgba(24,20,38,1), 0 0 0 4px #fff, 0 2px 6px rgba(0,0,0,.45); }
+    .item.small .pre { width: 22px; height: 22px; }
 
     .copy {
       border: 0; border-radius: 11px; padding: 11px; cursor: pointer;
@@ -231,22 +269,33 @@
   };
 
   // ---------- Aplicar / guardar ajustes ----------
+  function luminance(hex) {
+    const n = parseInt(String(hex).replace('#', ''), 16);
+    if (isNaN(n)) return 0;
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
   function applySettings() {
     const [a, b, c] = settings.colors;
     host.style.setProperty('--g1', a);
     host.style.setProperty('--g2', b);
     host.style.setProperty('--g3', c);
+    // texto oscuro si el color 1 es claro, para que se lea
+    host.style.setProperty('--g1t', luminance(a) > 0.4 ? '#1a1426' : '#fff');
     host.classList.toggle('infinite', !!settings.infinite);
     for (const ctrl of controllers.values()) ctrl.syncOptions();
   }
   function saveSettings() {
     applySettings();
-    if (storage) storage.set({ instaseek: { infinite: settings.infinite, colors: settings.colors } });
+    if (storage) storage.set({ instaseek: { infinite: settings.infinite, colors: settings.colors, speed: settings.speed } });
   }
   function loadFrom(obj) {
     if (!obj) return;
     if (typeof obj.infinite === 'boolean') settings.infinite = obj.infinite;
     if (Array.isArray(obj.colors) && obj.colors.length === 3) settings.colors = obj.colors.slice();
+    if (SPEEDS.includes(obj.speed)) settings.speed = obj.speed;
   }
   if (storage) {
     storage.get('instaseek', (r) => { loadFrom(r && r.instaseek); applySettings(); });
@@ -347,6 +396,13 @@
           <div class="tip">0:00</div>
         </div>
         <span class="dur">0:00</span>
+        <div class="spd">
+          <button class="spdb" title="Velocidad de reproducción">1x</button>
+          <div class="menu">
+            <div class="mlbl">Velocidad</div>
+            ${SPEEDS.slice().reverse().map((v) => `<button class="opt" data-v="${v}">${fmtSpeed(v)}</button>`).join('')}
+          </div>
+        </div>
         <span class="inf" title="Modo infinito activado">∞</span>
         <button class="gear" title="Opciones de InstaSeek">${GEAR_SVG}</button>
       </div>
@@ -398,8 +454,30 @@
       clips: [], clipsAt: 0, last: {}, prevT: 0, userSeekAt: 0,
     };
 
+    // --- velocidad ---
+    const spd = $('.spd'), spdb = $('.spdb');
+    const optBtns = [...item.querySelectorAll('.opt')];
+    ctrl.menuOpen = false;
+    ctrl.setMenu = (open) => { ctrl.menuOpen = open; spd.classList.toggle('open', open); };
+    spdb.addEventListener('click', (e) => { e.preventDefault(); ctrl.setMenu(!ctrl.menuOpen); });
+    optBtns.forEach((b) => b.addEventListener('click', () => {
+      settings.speed = +b.dataset.v;
+      ctrl.setMenu(false);
+      saveSettings();
+    }));
+    // clic en cualquier otro sitio de la barra cierra el menú
+    item.addEventListener('pointerdown', (e) => {
+      if (ctrl.menuOpen && !e.composedPath().includes(spd)) ctrl.setMenu(false);
+    });
+    ctrl.syncSpeed = () => {
+      spdb.textContent = fmtSpeed(settings.speed);
+      spdb.classList.toggle('fast', settings.speed !== 1);
+      optBtns.forEach((b) => b.classList.toggle('sel', +b.dataset.v === settings.speed));
+    };
+
     // --- opciones ---
     ctrl.syncOptions = () => {
+      ctrl.syncSpeed();
       sw.classList.toggle('on', !!settings.infinite);
       pickers.forEach((inp, i) => { if (inp.value !== settings.colors[i]) inp.value = settings.colors[i]; });
       presetBtns.forEach((b, i) => {
@@ -407,11 +485,22 @@
         b.classList.toggle('sel', p.every((c, j) => c.toLowerCase() === settings.colors[j].toLowerCase()));
       });
     };
-    const setOpts = (open) => {
+    // Al abrir opciones se pausa el vídeo; al cerrar sigue si estaba reproduciéndose
+    let resumeAfterOpts = false;
+    const setOpts = (open, resume = true) => {
+      if (open === ctrl.optsOpen) return;
       ctrl.optsOpen = open;
       item.classList.toggle('opts', open);
-      if (open) ctrl.syncOptions();
+      if (open) {
+        ctrl.syncOptions();
+        resumeAfterOpts = !video.paused;
+        video.pause();
+      } else if (resumeAfterOpts) {
+        resumeAfterOpts = false;
+        if (resume && video.isConnected) video.play().catch(() => {});
+      }
     };
+    ctrl.setOpts = setOpts;
     $('.gear').addEventListener('click', (e) => { e.preventDefault(); setOpts(true); });
     $('.x').addEventListener('click', () => setOpts(false));
     ov.addEventListener('click', (e) => { if (e.target === ov) setOpts(false); });
@@ -619,7 +708,8 @@
       const item = ctrl.item;
       if (!vis) {
         if (item.classList.contains('vis')) item.classList.remove('vis', 'open');
-        if (ctrl.optsOpen) { ctrl.optsOpen = false; item.classList.remove('opts'); }
+        if (ctrl.menuOpen) ctrl.setMenu(false);
+        if (ctrl.optsOpen) ctrl.setOpts(false, false);
         continue;
       }
       if (!item.classList.contains('vis')) item.classList.add('vis');
@@ -637,7 +727,10 @@
       }
       const inside = mouseX >= vis.left && mouseX <= vis.right && mouseY >= vis.top && mouseY <= vis.bottom;
       if (inside) newHover = ctrl;
+      if (!inside && ctrl.menuOpen) ctrl.setMenu(false);
       item.classList.toggle('open', inside || ctrl.dragging);
+      // velocidad elegida (Instagram la resetea al cambiar de vídeo)
+      if (Math.abs(ctrl.video.playbackRate - settings.speed) > 0.001) ctrl.video.playbackRate = settings.speed;
       ctrl.renderProgress();
     }
     hovered = newHover;
