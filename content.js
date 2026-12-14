@@ -151,9 +151,42 @@
     .opt:hover { background: rgba(255,255,255,.10); }
     .opt.sel { background: var(--g1); color: var(--g1t, #fff); }
     .item.small .spdb { min-width: 32px; padding: 0 5px; font-size: 10px; }
-    .inf { flex: none; display: none; font-size: 15px; line-height: 1; opacity: .9;
-      background: ${GRAD}; -webkit-background-clip: text; background-clip: text; color: transparent; }
-    :host(.infinite) .inf { display: block; }
+    /* Botoncito del modo infinito: encima de la barra, a la derecha */
+    .infchip {
+      position: absolute; right: 10px; bottom: calc(var(--lift, 48px) + 38px + 8px);
+      height: 28px; min-width: 40px; padding: 0 10px; border-radius: 10px; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(20, 16, 32, .62);
+      backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: 0 4px 16px rgba(0,0,0,.35);
+      opacity: 0; transform: translateY(6px);
+      transition: opacity .18s ease, transform .18s ease, background .15s;
+      pointer-events: none;
+    }
+    .infchip span {
+      font-size: 20px; line-height: 1; font-weight: 700;
+      background: ${GRAD}; -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .infchip:hover { background: rgba(40, 32, 60, .8); }
+    .infchip:hover span { opacity: .7; }
+    :host(.infinite) .infchip { display: flex; }
+    .item.open .infchip { opacity: 1; transform: none; pointer-events: auto; }
+    .item.opts .infchip { opacity: 0; pointer-events: none; }
+    .item.small .infchip { right: 6px; bottom: calc(var(--lift, 48px) + 32px + 6px); height: 24px; min-width: 34px; }
+    .item.small .infchip span { font-size: 17px; }
+    .fs {
+      flex: none; width: 28px; height: 28px; border-radius: 9px; border: 0; padding: 0;
+      display: grid; place-items: center; cursor: pointer;
+      background: transparent; color: rgba(255,255,255,.8);
+      transition: background .15s, color .15s, transform .12s;
+    }
+    .fs:hover { background: rgba(255,255,255,.12); color: #fff; transform: scale(1.08); }
+    .fs svg { width: 17px; height: 17px; display: block; }
+    .fs .i-off { display: none; }
+    .fs.on .i-on { display: none; }
+    .fs.on .i-off { display: block; }
+    .item.small .fs { width: 24px; height: 24px; }
     .gear {
       flex: none; width: 28px; height: 28px; border-radius: 9px; border: 0; padding: 0;
       display: grid; place-items: center; cursor: pointer;
@@ -247,6 +280,8 @@
   `;
 
   const GEAR_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+  const FS_ON_SVG = `<svg class="i-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>`;
+  const FS_OFF_SVG = `<svg class="i-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4"/></svg>`;
   const LINK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
 
   // ---------- Capa raíz ----------
@@ -264,8 +299,15 @@
     host.addEventListener(type, (e) => e.stopPropagation());
   }
 
+  // En pantalla completa la capa tiene que ir DENTRO del elemento a pantalla completa,
+  // si no, el navegador no la pinta encima.
+  const fsElement = () => {
+    const fe = document.fullscreenElement;
+    return fe && fe.tagName !== 'VIDEO' ? fe : null;
+  };
   const mountHost = () => {
-    if (document.body && host.parentNode !== document.body) document.body.appendChild(host);
+    const target = fsElement() || document.body;
+    if (target && host.parentNode !== target) target.appendChild(host);
   };
 
   // ---------- Aplicar / guardar ajustes ----------
@@ -351,6 +393,8 @@
     const now = performance.now();
     if (now - lastAdvance < 2000) return;
     lastAdvance = now;
+    // el reel siguiente es otro vídeo: salir de pantalla completa para que se vea
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     // 1) botón propio de Instagram "Ir al siguiente reel" (página de Reels)
     const nextBtn = findNextButton();
     if (nextBtn) { nextBtn.click(); return; }
@@ -403,9 +447,10 @@
             ${SPEEDS.slice().reverse().map((v) => `<button class="opt" data-v="${v}">${fmtSpeed(v)}</button>`).join('')}
           </div>
         </div>
-        <span class="inf" title="Modo infinito activado">∞</span>
+        <button class="fs" title="Pantalla completa">${FS_ON_SVG}${FS_OFF_SVG}</button>
         <button class="gear" title="Opciones de InstaSeek">${GEAR_SVG}</button>
       </div>
+      <button class="infchip" title="Modo infinito activado · pulsa para desactivarlo"><span>∞</span></button>
       <div class="ov">
         <div class="card">
           <div class="head">
@@ -439,6 +484,18 @@
     const zone = $('.zone'), track = $('.track');
     const buf = $('.buf'), ghost = $('.ghost'), played = $('.played'), thumb = $('.thumb');
     const cur = $('.cur'), dur = $('.dur'), tip = $('.tip');
+    // --- pantalla completa ---
+    const fsBtn = $('.fs');
+    fsBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+      // se pone a pantalla completa el contenedor del vídeo, no el <video>,
+      // para que la barra se siga viendo encima
+      const target = video.parentElement;
+      if (target && target.requestFullscreen) target.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    });
+    item._fsBtn = fsBtn;
+
     const pp = $('.pp');
     pp.addEventListener('click', (e) => {
       e.preventDefault();
@@ -505,6 +562,12 @@
     $('.x').addEventListener('click', () => setOpts(false));
     ov.addEventListener('click', (e) => { if (e.target === ov) setOpts(false); });
     item.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpts(false); });
+    $('.infchip').addEventListener('click', (e) => {
+      e.preventDefault();
+      settings.infinite = false;
+      saveSettings();
+      showToast('Modo infinito desactivado');
+    });
     $('[data-act="inf"]').addEventListener('click', () => {
       settings.infinite = !settings.infinite;
       saveSettings();
@@ -654,9 +717,11 @@
     if (now - ctrl.clipsAt < CLIP_REFRESH) return;
     ctrl.clipsAt = now;
     const list = [];
+    const fe = fsElement();
     for (let el = ctrl.video.parentElement; el && el !== document.body; el = el.parentElement) {
       const cs = getComputedStyle(el);
       if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') list.push(el);
+      if (el === fe) break; // lo de fuera de la pantalla completa no recorta
     }
     ctrl.clips = list;
   }
@@ -697,6 +762,30 @@
   scan();
   applySettings();
 
+  // ---------- Pantalla completa ----------
+  let fsSaved = null; // estilos originales para restaurarlos al salir
+  document.addEventListener('fullscreenchange', () => {
+    if (fsSaved) {
+      fsSaved.el.style.background = fsSaved.bg;
+      for (const [v, css] of fsSaved.videos) v.style.cssText = css;
+      fsSaved = null;
+    }
+    const fe = fsElement();
+    if (fe) {
+      fsSaved = { el: fe, bg: fe.style.background, videos: [] };
+      fe.style.background = '#000';
+      // el vídeo entero a la vista, sin recortes
+      for (const v of fe.querySelectorAll('video')) {
+        fsSaved.videos.push([v, v.style.cssText]);
+        v.style.width = '100%';
+        v.style.height = '100%';
+        v.style.objectFit = 'contain';
+      }
+    }
+    mountHost();
+    for (const ctrl of controllers.values()) { ctrl.clipsAt = 0; ctrl.last.pos = ''; }
+  });
+
   // ---------- Bucle de pintado ----------
   function frame(now) {
     let newHover = null;
@@ -728,6 +817,12 @@
       const inside = mouseX >= vis.left && mouseX <= vis.right && mouseY >= vis.top && mouseY <= vis.bottom;
       if (inside) newHover = ctrl;
       if (!inside && ctrl.menuOpen) ctrl.setMenu(false);
+      const isFs = !!document.fullscreenElement && document.fullscreenElement.contains(ctrl.video);
+      if (ctrl.last.fs !== isFs) {
+        ctrl.last.fs = isFs;
+        item._fsBtn.classList.toggle('on', isFs);
+        item._fsBtn.title = isFs ? 'Salir de pantalla completa' : 'Pantalla completa';
+      }
       item.classList.toggle('open', inside || ctrl.dragging);
       // velocidad elegida (Instagram la resetea al cambiar de vídeo)
       if (Math.abs(ctrl.video.playbackRate - settings.speed) > 0.001) ctrl.video.playbackRate = settings.speed;
